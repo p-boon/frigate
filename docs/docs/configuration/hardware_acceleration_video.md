@@ -297,7 +297,7 @@ If you are using the HA App, you may need to use the full access variant and tur
 <ConfigTabs>
 <TabItem value="ui">
 
-Navigate to <NavPath path="Settings > Global configuration > FFmpeg" /> and set **Hardware acceleration arguments** to `Raspberry Pi (H.264)` (for H.264 streams) or `Raspberry Pi (H.265)` (for H.265/HEVC streams). For per-camera overrides, navigate to <NavPath path="Settings > Camera configuration > Streams (FFmpeg)" />.
+Navigate to <NavPath path="Settings > Global configuration > FFmpeg" /> and set **Hardware acceleration arguments** to `Raspberry Pi (H.264)` (for H.264 streams) or `Raspberry Pi (H.265)` (for H.265/HEVC streams on RPi4 only). For per-camera overrides, navigate to <NavPath path="Settings > Camera configuration > Streams (FFmpeg)" />.
 
 </TabItem>
 <TabItem value="yaml">
@@ -317,39 +317,60 @@ ffmpeg:
 
 :::note
 
-If running Frigate through Docker, map the relevant `/dev/video*` devices into
-the container. Running in privileged mode also works but grants far more access
-than needed. With Docker Compose add:
+If running Frigate through Docker, map the relevant devices into the container. Running in privileged mode also works but grants far more access than needed. With Docker Compose add:
 
-```yaml {4-5}
+```yaml {4-7}
 services:
   frigate:
     ...
     devices:
       - /dev/video11:/dev/video11
+      - /dev/video19 # for H.265/HEVC
+      - /dev/media0 # for H.265/HEVC
 ```
 
 Or with `docker run`:
 
-```bash {4}
+```bash {4-6}
 docker run -d \
   --name frigate \
   ...
   --device /dev/video11 \
+  --device /dev/video19 \
+  --device /dev/media0 \
   ghcr.io/blakeblackshear/frigate:stable
 ```
 
-`/dev/video11` is the correct device (on Raspberry Pi 4B). You can check
-by running the following and looking for `H264`:
+The above should show the correct devices (on Raspberry Pi 4B). You can check by running the following:
 
 ```bash
-for d in /dev/video*; do
-  echo -e "---\n$d"
-  v4l2-ctl --list-formats-ext -d $d
+for video in /dev/video*; do
+  output=$(v4l2-ctl --all -d $video 2>/dev/null)
+
+  if grep -q 'H264' <<< "$output" &&
+   grep -q 'decode' <<< "$output"; then
+   echo "H.264 hardware decoder: $video"
+  fi
+
+  if grep -q 'rpi-hevc-dec' <<< "$output"; then
+    for media in /dev/media*; do
+      [[ -e "$media" ]] || continue
+
+      devpath=$(udevadm info --name="$media" --query=property --property=DEVPATH 2>/dev/null) || continue
+      devpath=${devpath#DEVPATH=} || continue
+
+      parent_path=${devpath%/*}
+      [[ "$parent_path" != "$devpath" ]] || continue
+
+      if udevadm info -e --parent-match="$parent_path" --subsystem-match=video4linux 2>/dev/null | grep -q "DEVNAME=$video" 2>/dev/null; then
+        echo "H.265/HEVC hardware decoder: $video, $media"
+      fi
+    done
+  fi
 done
 ```
 
-Or map in all the `/dev/video*` devices.
+Or map in all the `/dev/video*` and `/dev/media*` devices.
 
 :::
 
