@@ -104,7 +104,9 @@ devices:
     imageTagSuffix: "-standard-arm64"
     autoHardware:
       - "video10"
-    helpText: "Raspberry Pi automatically configures the video10 device (RPi 4) and uses the arm64 image."
+      - "video19"
+      - "media0"
+    helpText: "Raspberry Pi automatically configures the video10, video19 and media0 devices (RPi 4) and uses the arm64 image."
     helpType: "info"
 
   - id: "stable-rk"
@@ -258,7 +260,41 @@ hardware:
     devices:
       - host: "/dev/video10"
         container: "/dev/video10"
-        comment: "Raspberry Pi 4B"
+        comment: "Raspberry Pi 4B H.264"
+
+  - id: "video19"
+    label: "Raspberry Pi (/dev/video19)"
+    description: "Pass through /dev/video19 for Raspberry Pi 4B H.265/HVEC hardware acceleration."
+    disabledWhen:
+      - "stable-tensorrt"
+      - "stable-tensorrt-jp6"
+      - "stable-rocm"
+      - "stable-rk"
+      - "stable-synaptics"
+      - "intel"
+      - "apple-silicon"
+      - "stable"
+    devices:
+      - host: "/dev/video19"
+        container: "/dev/video19"
+        comment: "Raspberry Pi 4B H.265/HVEC"
+
+  - id: "media0"
+    label: "Raspberry Pi (/dev/media0)"
+    description: "Pass through /dev/media0 for Raspberry Pi 4B H.265/HVEC hardware acceleration."
+    disabledWhen:
+      - "stable-tensorrt"
+      - "stable-tensorrt-jp6"
+      - "stable-rocm"
+      - "stable-rk"
+      - "stable-synaptics"
+      - "intel"
+      - "apple-silicon"
+      - "stable"
+    devices:
+      - host: "/dev/media0"
+        container: "/dev/media0"
+        comment: "Raspberry Pi 4B H.265/HVEC"
 
 ports:
   - id: "8971"
