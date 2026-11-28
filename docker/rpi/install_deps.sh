@@ -24,6 +24,7 @@ apt update
 install_ffmpeg() {
     local dir="$1" url="$2" checksum="$3"
     mkdir -p "/usr/lib/ffmpeg/${dir}"
+    mkdir -p "/usr/lib/ffmpeg/rpi/bin"
     wget -qO ffmpeg.tar.xz "${url}"
     echo "${checksum} ffmpeg.tar.xz" | sha256sum -c -
     tar -xf ffmpeg.tar.xz -C "/usr/lib/ffmpeg/${dir}" --strip-components 1 "ffmpeg-7.1.5-linuxarm64-gpl-7.1-rpi/bin/ffmpeg" "ffmpeg-7.1.5-linuxarm64-gpl-7.1-rpi/bin/ffprobe"
